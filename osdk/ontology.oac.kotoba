@@ -1,0 +1,116 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-iso3166-isr
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.iso3166isrmarketentrycompliance.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-iso3166-isr")
+  (:iri-base "https://itonami.cloud/ns/iso3166-isr-market-entry-compliance#")
+
+  (class :iso3166-isr-market-entry-compliance/ComplianceEntity
+    (:extends [:kotoba/Resource])
+    (:implements [:iso3166-isr-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :iso3166-isr-market-entry-compliance/entityId)
+    (:required [:iso3166-isr-market-entry-compliance/entityId :iso3166-isr-market-entry-compliance/legalName :iso3166-isr-market-entry-compliance/companyNumber :iso3166-isr-market-entry-compliance/iso3166Code :iso3166-isr-market-entry-compliance/registrationDate :iso3166-isr-market-entry-compliance/verifiedStatus :iso3166-isr-market-entry-compliance/taxFlag :iso3166-isr-market-entry-compliance/catalogEntryId])
+    (:invariant "ComplianceEntity.verifiedStatus must be true before any ProcurementRegistry entry is created for that entity.")
+    (:meaning "Enforces that no entity proceeds to procurement registry without verified company number."))
+
+  (class :iso3166-isr-market-entry-compliance/MarketEntryPhase
+    (:extends [:kotoba/Resource])
+    (:implements [:iso3166-isr-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :iso3166-isr-market-entry-compliance/phaseId)
+    (:required [:iso3166-isr-market-entry-compliance/phaseId :iso3166-isr-market-entry-compliance/phaseName :iso3166-isr-market-entry-compliance/phaseOrder :iso3166-isr-market-entry-compliance/entryTimestamp :iso3166-isr-market-entry-compliance/exitTimestamp :iso3166-isr-market-entry-compliance/isTerminal :iso3166-isr-market-entry-compliance/entityId])
+    (:invariant "If MarketEntryPhase.isTerminal is true, no subsequent phase transition may be initiated for the associated ComplianceEntity.")
+    (:meaning "Prevents phase advancement beyond terminal states."))
+
+  (class :iso3166-isr-market-entry-compliance/ProcurementRegistry
+    (:extends [:kotoba/Resource])
+    (:implements [:iso3166-isr-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :iso3166-isr-market-entry-compliance/registryId)
+    (:required [:iso3166-isr-market-entry-compliance/registryId :iso3166-isr-market-entry-compliance/tenderReference :iso3166-isr-market-entry-compliance/eligibilityScore :iso3166-isr-market-entry-compliance/registryDate :iso3166-isr-market-entry-compliance/activeStatus :iso3166-isr-market-entry-compliance/entityId])
+    (:invariant "CultureCatalogEntry.sourceUrl must be non-empty and CultureCatalogEntry.retrievedAt must be a valid timestamp; entries without spec-basis mu")
+    (:meaning "Guarantees that every culture catalog entry cites a real, fetched source."))
+
+  (class :iso3166-isr-market-entry-compliance/CultureCatalogEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:iso3166-isr-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :iso3166-isr-market-entry-compliance/catalogEntryId)
+    (:required [:iso3166-isr-market-entry-compliance/catalogEntryId :iso3166-isr-market-entry-compliance/category :iso3166-isr-market-entry-compliance/itemName :iso3166-isr-market-entry-compliance/sourceUrl :iso3166-isr-market-entry-compliance/retrievedAt :iso3166-isr-market-entry-compliance/summaryText])
+    (:invariant "Every GovernanceDirective must have at least one associated AuditLedgerRecord via the actionRecordedIn link.")
+    (:meaning "Ensures every governance directive is traceable in the audit ledger."))
+
+  (class :iso3166-isr-market-entry-compliance/GovernanceDirective
+    (:extends [:kotoba/Resource])
+    (:implements [:iso3166-isr-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :iso3166-isr-market-entry-compliance/directiveId)
+    (:required [:iso3166-isr-market-entry-compliance/directiveId :iso3166-isr-market-entry-compliance/directiveType :iso3166-isr-market-entry-compliance/issuedAt :iso3166-isr-market-entry-compliance/rationale :iso3166-isr-market-entry-compliance/isActive :iso3166-isr-market-entry-compliance/phaseId])
+    (:invariant "All ComplianceEntity.iso3166Code values must equal 'ISR' within this ontology scope.")
+    (:meaning "Enforces country-code consistency across all domain objects."))
+
+  (class :iso3166-isr-market-entry-compliance/AuditLedgerRecord
+    (:extends [:kotoba/Resource])
+    (:implements [:iso3166-isr-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :iso3166-isr-market-entry-compliance/ledgerRecordId)
+    (:required [:iso3166-isr-market-entry-compliance/ledgerRecordId :iso3166-isr-market-entry-compliance/actionType :iso3166-isr-market-entry-compliance/actorId :iso3166-isr-market-entry-compliance/occurredAt :iso3166-isr-market-entry-compliance/payloadHash :iso3166-isr-market-entry-compliance/directiveId])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "An immutable audit record capturing state transitions and governance actions for compliance traceability."))
+
+  (relation :iso3166-isr-market-entry-compliance/entityHasPhase
+    (:from :iso3166-isr-market-entry-compliance/ComplianceEntity)
+    (:to :iso3166-isr-market-entry-compliance/MarketEntryPhase)
+    (:foreign-key :iso3166-isr-market-entry-compliance/entityId))
+
+  (relation :iso3166-isr-market-entry-compliance/entityRegisteredIn
+    (:from :iso3166-isr-market-entry-compliance/ComplianceEntity)
+    (:to :iso3166-isr-market-entry-compliance/ProcurementRegistry)
+    (:foreign-key :iso3166-isr-market-entry-compliance/entityId))
+
+  (relation :iso3166-isr-market-entry-compliance/phaseGovernedBy
+    (:from :iso3166-isr-market-entry-compliance/MarketEntryPhase)
+    (:to :iso3166-isr-market-entry-compliance/GovernanceDirective)
+    (:foreign-key :iso3166-isr-market-entry-compliance/phaseId))
+
+  (relation :iso3166-isr-market-entry-compliance/catalogEntryBelongsTo
+    (:from :iso3166-isr-market-entry-compliance/CultureCatalogEntry)
+    (:to :iso3166-isr-market-entry-compliance/ComplianceEntity)
+    (:foreign-key :iso3166-isr-market-entry-compliance/catalogEntryId))
+
+  (relation :iso3166-isr-market-entry-compliance/actionRecordedIn
+    (:from :iso3166-isr-market-entry-compliance/GovernanceDirective)
+    (:to :iso3166-isr-market-entry-compliance/AuditLedgerRecord)
+    (:foreign-key :iso3166-isr-market-entry-compliance/directiveId))
+
+  (action :iso3166-isr-market-entry-compliance/register-compliance-entity
+    (:target :iso3166-isr-market-entry-compliance/ComplianceEntity)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Create a new compliance entity record with initial verification status and ISO 3166 ISR assignment."))
+
+  (action :iso3166-isr-market-entry-compliance/advance-market-entry-phase
+    (:target :iso3166-isr-market-entry-compliance/MarketEntryPhase)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Transition an entity to the next phase in the market-entry lifecycle, recording entry and exit timestamps."))
+
+  (action :iso3166-isr-market-entry-compliance/issue-governance-directive
+    (:target :iso3166-isr-market-entry-compliance/GovernanceDirective)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Issue a governance directive (hold, release, escalate, or annotate) against an entity or phase."))
+
+  (action :iso3166-isr-market-entry-compliance/add-culture-catalog-entry
+    (:target :iso3166-isr-market-entry-compliance/CultureCatalogEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Add a new entry to the national cultural catalog with mandatory source URL and retrieval timestamp."))
+
+  (action :iso3166-isr-market-entry-compliance/record-audit-ledger-entry
+    (:target :iso3166-isr-market-entry-compliance/AuditLedgerRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Append an immutable audit record capturing a state transition or governance action."))
+
+)
